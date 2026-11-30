@@ -39,6 +39,15 @@ h1 {
     justify-content: center;
     text-align: right;
 }
+.wysylanie .message-entry {
+    flex: 1;
+    min-width: 0;
+    max-width: 600px;
+}
+.wysylanie .message-entry textarea {
+    display: block;
+    max-width: 100%;
+}
 
 textarea {
     width: 100%;
@@ -270,6 +279,18 @@ button {
     font-size: 16px;
     flex: 1;
     box-sizing: border-box;
+}
+.send .message-entry {
+    flex: 1;
+    min-width: 0;
+}
+.send .message-entry input {
+    width: 100%;
+    min-width: 0;
+    flex: initial;
+}
+.text-limit-counter {
+    line-height: 1.2;
 }
 
 .send button {

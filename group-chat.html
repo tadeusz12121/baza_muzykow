@@ -58,6 +58,7 @@
             </button>
 
         </form>
+        <p id="chatStatus" class="chat-status" role="status" aria-live="polite"></p>
     </div>
 
     <div class="ad-panel">
@@ -83,23 +84,55 @@
     const messages = document.getElementById("messages");
     const form = document.getElementById("sendForm");
     const input = document.getElementById("messageInput");
+    const imageInput = document.getElementById("imageInput");
+    const imagePreview = document.getElementById("imagePreview");
+    const chatStatus = document.getElementById("chatStatus");
+    const sendButton = form.querySelector('button[type="submit"]');
+    const renderedMessageIds = new Set();
+    const pendingMessages = [];
+    let historyLoaded = false;
+
+    function showStatus(message) {
+        chatStatus.textContent = message;
+    }
+
+    function setSending(isSending) {
+        sendButton.disabled = isSending;
+        input.disabled = isSending;
+        imageInput.disabled = isSending;
+    }
 
     async function loadMessages() {
+        try {
+            const response = await fetch("/group-messages");
+            if (!response.ok) {
+                throw new Error(`Nie udało się pobrać wiadomości (${response.status}).`);
+            }
 
-        const response = await fetch("/group-messages");
-
-        const data = await response.json();
-
-        data.forEach(message => {
-            showMessage(message);
-        });
-
-        messages.scrollTop = messages.scrollHeight;
-
-
+            const data = await response.json();
+            if (!Array.isArray(data)) {
+                throw new Error("Serwer zwrócił nieprawidłową historię czatu.");
+            }
+            data.forEach(showMessage);
+        } catch (error) {
+            console.error("Błąd wczytywania czatu grupowego:", error);
+            showStatus("Nie udało się wczytać wiadomości. Odśwież stronę i spróbuj ponownie.");
+        } finally {
+            historyLoaded = true;
+            pendingMessages.forEach(showMessage);
+            pendingMessages.length = 0;
+            messages.scrollTop = messages.scrollHeight;
+        }
     }
 
     function showMessage(message) {
+        if (message.id && renderedMessageIds.has(message.id)) {
+            return;
+        }
+        if (message.id) {
+            renderedMessageIds.add(message.id);
+        }
+
         const div = document.createElement("div");
         div.className = "message";
 
@@ -133,10 +166,6 @@
 
         messages.appendChild(div);
     }
-    const imageInput = document.getElementById("imageInput");
-
-    const imagePreview = document.getElementById("imagePreview");
-
     imageInput.addEventListener("change", () => {
         const file = imageInput.files[0];
 
@@ -154,8 +183,10 @@
 });
 
     form.addEventListener("submit", async function(event) {
-
         event.preventDefault();
+        if (!input.reportValidity()) {
+            return;
+        }
 
         const message = input.value.trim();
         const file = imageInput.files[0];
@@ -163,37 +194,71 @@
             return;
         }
         let imageUrl = null;
+        setSending(true);
+        showStatus("");
 
-        if (file) {
-        const formData = new FormData();
-        formData.append("image", file);
+        try {
+            if (file) {
+                const formData = new FormData();
+                formData.append("image", file);
 
-        const response = await fetch("/group-chat-upload", {
-            method: "POST",
-            body: formData
+                const response = await fetch("/group-chat-upload", {
+                    method: "POST",
+                    body: formData
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.error || "Nie udało się przesłać zdjęcia.");
+                }
+                imageUrl = data.image;
+            }
+        } catch (error) {
+            console.error("Błąd wysyłania zdjęcia do czatu:", error);
+            showStatus(error.message || "Nie udało się przesłać zdjęcia.");
+            setSending(false);
+            return;
+        }
+
+        socket.timeout(10000).emit("group message", {
+            message,
+            image: imageUrl
+        }, (timeoutError, result) => {
+            setSending(false);
+            if (timeoutError) {
+                showStatus("Serwer nie potwierdził wysłania wiadomości. Spróbuj ponownie.");
+                return;
+            }
+            if (!result?.ok) {
+                showStatus(result?.message || "Nie udało się wysłać wiadomości.");
+                return;
+            }
+
+            input.value = "";
+            imageInput.value = "";
+            imagePreview.style.display = "none";
+            imagePreview.src = "";
+            showStatus("");
         });
-
-        const data = await response.json();
-        imageUrl = data.image;
-    }
-
-    socket.emit("group message", {
-        message: message,
-        image: imageUrl
     });
 
-    input.value = "";
-    imageInput.value = "";
-    imagePreview.style.display = "none";
-    imagePreview.src = "";
-});
+    socket.on("group message", function(message) {
+        if (!historyLoaded) {
+            pendingMessages.push(message);
+            return;
+        }
+        showMessage(message);
+        messages.scrollTop = messages.scrollHeight;
+    });
 
-socket.on("group message", function(message) {
-    showMessage(message);
-    messages.scrollTop = messages.scrollHeight;
-});
+    socket.on("group message error", function(data) {
+        showStatus(data.message || "Nie udało się wysłać wiadomości.");
+    });
 
-loadMessages();
+    socket.on("connect_error", function() {
+        showStatus("Nie udało się połączyć z czatem. Odśwież stronę i spróbuj ponownie.");
+    });
+
+    loadMessages();
 
 </script>
   

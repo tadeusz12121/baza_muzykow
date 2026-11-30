@@ -11,7 +11,8 @@
         counter.style.marginTop = "4px";
         counter.style.fontSize = "0.85em";
 
-        field.insertAdjacentElement("afterend", counter);
+        const composer = field.closest(".send, .wysylanie");
+        (composer || field).insertAdjacentElement("afterend", counter);
         const describedBy = (field.getAttribute("aria-describedby") || "")
             .split(/\s+/)
             .filter(Boolean);

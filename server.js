@@ -1,5 +1,6 @@
 require("dotenv").config();
 const heicConvert = require("heic-convert");
+const crypto = require("node:crypto");
 const express = require("express");
 
 const app = express();
@@ -136,6 +137,12 @@ const chatUpload = multer({
         }
     }
 });
+
+function isStoredChatImage(image) {
+    return typeof image === "string" &&
+        /^\/uploads\/chat\/[A-Za-z0-9_-]+\.webp$/.test(image) &&
+        fs.existsSync(path.join(chatUploadDir, path.basename(image)));
+}
  
 const loginLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -612,60 +619,41 @@ app.use((req, res, next) => {
     next();
 });
 
-//app.post("/group-chat-upload", chatUpload.single("image"), async (req,res) => {
+app.post("/group-chat-upload", (req, res, next) => {
+    if (!req.session.userId) {
+        return res.status(401).json({ error: "Nie jesteś zalogowany." });
+    }
+    next();
+}, chatUpload.single("image"), async (req, res) => {
+    if (!req.file) {
+        return res.status(400).json({ error: "Nie wybrano zdjęcia." });
+    }
 
-  //  if(!req.session.userId) {
-    //    return res.status(401).json({
-      //      error: "nie jesteś zalogowany"
-        //});
+    try {
+        let imageBuffer = req.file.buffer;
+        if (req.file.mimetype === "image/heic" || req.file.mimetype === "image/heif") {
+            imageBuffer = await heicConvert({
+                buffer: imageBuffer,
+                format: "JPEG",
+                quality: 0.8
+            });
+        }
 
-   // }
-//   if (!req.file) {
-   //     return res.status(400).json({
-     //       error: "nie wybrano zdjęcia"
-       // });
+        const filename = `${Date.now()}-${crypto.randomUUID()}.webp`;
+        const outputPath = path.join(chatUploadDir, filename);
+        await sharp(imageBuffer, { limitInputPixels: 40_000_000 })
+            .rotate()
+            .resize({ width: 1280, withoutEnlargement: true })
+            .webp({ quality: 75 })
+            .toFile(outputPath);
 
-    //}
-   // try {
-     //   const filename = `${Date.now()}.webp`;
-       // const outputPath = path.join(chatUploadDir, filename);
-
-//        let imageBuffer = req.file.buffer;
-
-  //      if (req.file.mimetype === "image/heic" || req.file.mimetype === "image/heif") {
-    //        imageBuffer = await heicConvert({
-      //          buffer: req.file.buffer,
-        //        format: "JPEG",
-          //      quality: 0.8
-            //});
-        //}
-
-        //await sharp(imageBuffer)
-          //  .resize({
-            //    width: 1280,
-              //  withoutEnlargement: true
-           // })
-            //.webp({ quality: 75 })
-            //.toFile(outputPath);
-        
-
-
-        //res.json({
-          //  image: `/uploads/chat/${filename}`
-       // });
-   // } catch (err) {
-     //   console.error("Błąd kompresji obrazu:", err);
-       // console.error("MIME:", req.file?.mimetype);
-        //console.error("Nazwa:", req.file?.originalname);
-        //res.status(500).json({ error: "Nie udało się przetworzyc zdjecia"});
-
-   // }
-
-//});
-app.post("/group-chat-upload", (req, res) => {
-    res.status(503).json({
-        error: "Przesyłanie zdjęć jest tymczasowo wyłączone."
-    });
+        res.json({ image: `/uploads/chat/${filename}` });
+    } catch (error) {
+        console.error("Błąd przetwarzania zdjęcia do czatu:", error);
+        res.status(500).json({
+            error: "Nie udało się przetworzyć zdjęcia. Spróbuj wybrać inny plik."
+        });
+    }
 });
 app.get("/group-messages", async (req, res) => {
 
@@ -681,11 +669,12 @@ app.get("/group-messages", async (req, res) => {
     const messages = db.collection("groupMessages");
     const users = db.collection("users");
 
-    const history = await messages 
+    const history = await messages
         .find({})
-        .sort({ createdAt: 1 })
+        .sort({ createdAt: -1 })
         .limit(200)
         .toArray();
+    history.reverse();
 
 
     const userIds = history.map(message => message.senderId);
@@ -703,6 +692,7 @@ app.get("/group-messages", async (req, res) => {
         );
 
         return {
+            id: message._id.toString(),
             message: message.message,
             image: message.image,
             createdAt: message.createdAt,
@@ -1082,47 +1072,62 @@ io.on("connection", (socket) => {
       
     });
 
-  //  socket.on("group message", async ({ message, image}) => {
-     //   await client.connect();
-        
+    socket.on("group message", async (payload = {}, acknowledge) => {
+        const reply = typeof acknowledge === "function" ? acknowledge : () => {};
+        const fail = message => {
+            socket.emit("group message error", { message });
+            reply({ ok: false, message });
+        };
+        const { message, image } = payload ?? {};
 
-    //    const db = client.db("baza_muzykow");
-    //    const messages = db.collection("groupMessages");
-    //    const users = db.collection("users");
+        if (typeof message !== "string" || exceedsWordLimit(message)) {
+            return fail(`Wiadomość może mieć maksymalnie ${MAX_TEXT_WORDS} słów.`);
+        }
+        if (image != null && !isStoredChatImage(image)) {
+            return fail("Nieprawidłowy obraz. Wyślij go ponownie.");
+        }
 
-     //   const user = await users.findOne({
-     //       _id: new mongo.ObjectId(userId)
-     //   });
+        const cleanMessage = message.trim();
+        if (!cleanMessage && !image) {
+            return fail("Wpisz wiadomość lub wybierz zdjęcie.");
+        }
 
-    //   const newMessage = {
-     //       senderId: new mongo.ObjectId(userId),
-     //       message: message || "",
-     //       image: image || null,
-    //        createdAt: new Date()
-     //   };
+        try {
+            await client.connect();
+            const db = client.db("baza_muzykow");
+            const users = db.collection("users");
+            const sender = await users.findOne({
+                _id: new mongo.ObjectId(userId)
+            });
+            if (!sender) {
+                return fail("Nie udało się ustalić nadawcy wiadomości.");
+            }
 
-     //   await messages.insertOne(newMessage);
+            const createdAt = new Date();
+            const storedMessage = {
+                senderId: new mongo.ObjectId(userId),
+                message: cleanMessage,
+                image: image ?? null,
+                createdAt
+            };
+            const result = await db.collection("groupMessages").insertOne(storedMessage);
+            const messageForClients = {
+                id: result.insertedId.toString(),
+                senderId: userId.toString(),
+                name: sender.name ?? "Nieznany",
+                surname: sender.surname ?? "",
+                message: storedMessage.message,
+                image: storedMessage.image,
+                createdAt
+            };
 
-     //   io.emit("group message", {
-     ///       senderId: userId.toString(),
-    //        name: user.name,
-     //       surname: user.surname,
-     //      city: user.city,
-    //        isAdmin: !!user.isAdmin,
-     //       isDev: !!user.isDev,
-       //     isSound: !!user.isSound,
-         //   isMusician: !user.isMusician,
-           // message: message || "",
-          //  image: image || null,
-        //    createdAt: newMessage.createdAt
-      //  });
-  //  });
-
-  socket.on("group message", () => {
-    socket.emit("group message error", {
-        message: "Czat grupowy jest tymczasowo wyłączony."
+            io.emit("group message", messageForClients);
+            reply({ ok: true });
+        } catch (error) {
+            console.error("Błąd zapisywania wiadomości grupowej:", error);
+            fail("Nie udało się wysłać wiadomości. Spróbuj ponownie.");
+        }
     });
-});
 
     socket.join(`user:${userId}`);
 
@@ -1140,6 +1145,13 @@ app.use((req, res, next) => {
 });
 
 app.use((err, req, res, next) => {
+    if (req.path === "/group-chat-upload") {
+        const message = err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE"
+            ? "Plik jest za duży. Maksymalny rozmiar to 10MB."
+            : err.message;
+        return res.status(400).json({ error: message });
+    }
+
     if (err instanceof multer.MulterError) {
         if (err.code === "LIMIT_FILE_SIZE") {
             return res.status(400).send("Plik jest za duży. Maksymalny rozmiar to 10MB.");

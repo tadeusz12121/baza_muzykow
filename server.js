@@ -588,58 +588,61 @@ app.use((req, res, next) => {
     next();
 });
 
-app.post("/group-chat-upload", chatUpload.single("image"), async (req,res) => {
+//app.post("/group-chat-upload", chatUpload.single("image"), async (req,res) => {
 
-    if(!req.session.userId) {
-        return res.status(401).json({
-            error: "nie jesteś zalogowany"
-        });
+  //  if(!req.session.userId) {
+    //    return res.status(401).json({
+      //      error: "nie jesteś zalogowany"
+        //});
 
-    }
+   // }
+//   if (!req.file) {
+   //     return res.status(400).json({
+     //       error: "nie wybrano zdjęcia"
+       // });
 
-    if (!req.file) {
-        return res.status(400).json({
-            error: "nie wybrano zdjęcia"
-        });
+    //}
+   // try {
+     //   const filename = `${Date.now()}.webp`;
+       // const outputPath = path.join(chatUploadDir, filename);
 
-    }
-    try {
-        const filename = `${Date.now()}.webp`;
-        const outputPath = path.join(chatUploadDir, filename);
+//        let imageBuffer = req.file.buffer;
 
-        let imageBuffer = req.file.buffer;
+  //      if (req.file.mimetype === "image/heic" || req.file.mimetype === "image/heif") {
+    //        imageBuffer = await heicConvert({
+      //          buffer: req.file.buffer,
+        //        format: "JPEG",
+          //      quality: 0.8
+            //});
+        //}
 
-        if (req.file.mimetype === "image/heic" || req.file.mimetype === "image/heif") {
-            imageBuffer = await heicConvert({
-                buffer: req.file.buffer,
-                format: "JPEG",
-                quality: 0.8
-            });
-        }
-
-        await sharp(imageBuffer)
-            .resize({
-                width: 1280,
-                withoutEnlargement: true
-            })
-            .webp({ quality: 75 })
-            .toFile(outputPath);
+        //await sharp(imageBuffer)
+          //  .resize({
+            //    width: 1280,
+              //  withoutEnlargement: true
+           // })
+            //.webp({ quality: 75 })
+            //.toFile(outputPath);
         
 
 
-        res.json({
-            image: `/uploads/chat/${filename}`
-        });
-    } catch (err) {
-        console.error("Błąd kompresji obrazu:", err);
-        console.error("MIME:", req.file?.mimetype);
-        console.error("Nazwa:", req.file?.originalname);
-        res.status(500).json({ error: "Nie udało się przetworzyc zdjecia"});
+        //res.json({
+          //  image: `/uploads/chat/${filename}`
+       // });
+   // } catch (err) {
+     //   console.error("Błąd kompresji obrazu:", err);
+       // console.error("MIME:", req.file?.mimetype);
+        //console.error("Nazwa:", req.file?.originalname);
+        //res.status(500).json({ error: "Nie udało się przetworzyc zdjecia"});
 
-    }
+   // }
 
+//});
+app.post("/group-chat-upload", (req, res) => {
+    res.status(503).json({
+        error: "Przesyłanie zdjęć jest tymczasowo wyłączone."
+    });
 });
-
 app.get("/group-messages", async (req, res) => {
 
     if (!req.session.userId) {
@@ -1042,42 +1045,47 @@ io.on("connection", (socket) => {
       
     });
 
-    socket.on("group message", async ({ message, image}) => {
-        await client.connect();
+  //  socket.on("group message", async ({ message, image}) => {
+     //   await client.connect();
         
 
-        const db = client.db("baza_muzykow");
-        const messages = db.collection("groupMessages");
-        const users = db.collection("users");
+    //    const db = client.db("baza_muzykow");
+    //    const messages = db.collection("groupMessages");
+    //    const users = db.collection("users");
 
-        const user = await users.findOne({
-            _id: new mongo.ObjectId(userId)
-        });
+     //   const user = await users.findOne({
+     //       _id: new mongo.ObjectId(userId)
+     //   });
 
-        const newMessage = {
-            senderId: new mongo.ObjectId(userId),
-            message: message || "",
-            image: image || null,
-            createdAt: new Date()
-        };
+    //   const newMessage = {
+     //       senderId: new mongo.ObjectId(userId),
+     //       message: message || "",
+     //       image: image || null,
+    //        createdAt: new Date()
+     //   };
 
-        await messages.insertOne(newMessage);
+     //   await messages.insertOne(newMessage);
 
-        io.emit("group message", {
-            senderId: userId.toString(),
-            name: user.name,
-            surname: user.surname,
-            city: user.city,
-            isAdmin: !!user.isAdmin,
-            isDev: !!user.isDev,
-            isSound: !!user.isSound,
-            isMusician: !user.isMusician,
-            message: message || "",
-            image: image || null,
-            createdAt: newMessage.createdAt
-        });
+     //   io.emit("group message", {
+     ///       senderId: userId.toString(),
+    //        name: user.name,
+     //       surname: user.surname,
+     //      city: user.city,
+    //        isAdmin: !!user.isAdmin,
+     //       isDev: !!user.isDev,
+       //     isSound: !!user.isSound,
+         //   isMusician: !user.isMusician,
+           // message: message || "",
+          //  image: image || null,
+        //    createdAt: newMessage.createdAt
+      //  });
+  //  });
+
+  socket.on("group message", () => {
+    socket.emit("group message error", {
+        message: "Czat grupowy jest tymczasowo wyłączony."
     });
-
+});
 
     socket.join(`user:${userId}`);
 

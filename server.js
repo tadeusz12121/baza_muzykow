@@ -172,6 +172,16 @@ function parseInstruments(raw) {
     return [...new Set(arr.map(s => String(s).trim()).filter(Boolean))].slice(0, 20);
 }
 
+function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        "\"": "&quot;",
+        "'": "&#39;"
+    })[character]);
+}
+
 function cleanProfileUrl(value, allowedHosts) {
     if (!value) return "";
     try {
@@ -959,7 +969,7 @@ io.on("connection", (socket) => {
     <h2>Masz nową wiadomość!</h2>
     <div style="text-align:center; margin: 25px 0;">
     <img
-        src="${senderPictureUrl}"
+        src="${escapeHtml(senderPictureUrl)}"
         alt="Zdjęcie profilowe"
         width="90"
         height="90"
@@ -974,7 +984,7 @@ io.on("connection", (socket) => {
     >
 
     <p>
-        <strong>${sender.name} ${sender.surname || ""}</strong>
+        <strong>${escapeHtml(sender.name)} ${escapeHtml(sender.surname || "")}</strong>
         wysłał/a Ci wiadomość.
     </p>
 </div>

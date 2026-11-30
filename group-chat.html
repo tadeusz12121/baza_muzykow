@@ -99,37 +99,37 @@
 
     function showMessage(message) {
         const div = document.createElement("div");
-        
         div.className = "message";
 
         const date = new Date(message.createdAt);
 
-        const imageHTML = message.image
-            ? `<img class="chat-image" src="${message.image}" alt="Zdjęcie">`
-            : "";
+        const text = document.createElement("div");
+        text.className = "text";
+        text.textContent = message.message ?? "";
+        div.appendChild(text);
 
-        div.innerHTML = `
-            
+        if (typeof message.image === "string" && /^\/uploads\/chat\/[A-Za-z0-9_-]+\.webp$/.test(message.image)) {
+            const image = document.createElement("img");
+            image.className = "chat-image";
+            image.src = message.image;
+            image.alt = "Zdjęcie";
+            div.appendChild(image);
+        }
 
-            <div class="text">
-                ${message.message}
-            </div>
-            ${imageHTML}
-            <div class="author">
-                ${message.name} ${message.surname}
-            </div>
+        const author = document.createElement("div");
+        author.className = "author";
+        author.textContent = `${message.name ?? ""} ${message.surname ?? ""}`.trim();
+        div.appendChild(author);
 
-            <div class="date">
-                ${date.toLocaleTimeString("pl-PL", {
-                    hour: "2-digit",
-                    minute: "2-digit"
-                })}
-            </div>
-        `;
+        const messageDate = document.createElement("div");
+        messageDate.className = "date";
+        messageDate.textContent = date.toLocaleTimeString("pl-PL", {
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+        div.appendChild(messageDate);
 
         messages.appendChild(div);
-
-
     }
     const imageInput = document.getElementById("imageInput");
 

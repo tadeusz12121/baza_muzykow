@@ -117,17 +117,17 @@ body {
 }
 
 .btn:hover {
-  background: rgb(2, 29, 78);
+  background: rgb(40, 41, 42);
   background: linear-gradient(
     270deg,
-    rgba(2, 29, 78, 0.681) 0%,
+    rgba(41, 43, 45, 0.681) 0%,
     rgba(31, 215, 232, 0.873) 60%
   );
   color: rgb(4, 4, 38);
 }
 
 .titleimg {
-    border: 2px solid rgb(213, 198, 58);
+    border: 2px solid rgba(219, 219, 214, 0.429);
   display: block;
   width: min(900px, 90%);
   height: auto;
@@ -149,7 +149,7 @@ body {
 .tutorial {
   width: min(720px, 90%);
   padding: 18px 20px;
-  border: 2px solid rgba(255, 255, 255, 0.15);
+  border: 2px solid rgba(255, 247, 247, 0.15);
   border-radius: 16px;
   margin: 20px auto;
   background: rgba(255, 255, 255, 0.02);
@@ -178,10 +178,11 @@ body {
 
 .playing {
   margin: 0;
-  font-family: "Bungee Hairline", sans-serif;
+  font-family: sans-serif;
   color: #f9f2e6;
   font-size: 1rem;
-  text-align: center;
+  text-align: left;
+  border: none;
 }
 
 h1 {

@@ -20,11 +20,11 @@
           <textarea class="l" 
                 id="lookingFor"
                 name="lookingFor"
-                data-max-words="500"
+                data-max-characters="500"
                 required
                 placeholder="Np. Szukam perkusisty do zespołu rockowego..."></textarea>
         <label for="bio">Napisz coś o sobie:</label>
-        <textarea class="l" type="text" id="bio" name="bio" data-max-words="500" required placeholder="Opisz się"></textarea>
+        <textarea class="l" type="text" id="bio" name="bio" data-max-characters="500" required placeholder="Opisz się"></textarea>
 
         
         <input type="text" name="city" id="city" required placeholder="Miasto">
@@ -219,7 +219,7 @@ form.addEventListener("submit", async (event) => {
 });
 
     </script>
-    <script src="/word-limit.js"></script>
+    <script src="/text-limit.js"></script>
 
 
 </body>

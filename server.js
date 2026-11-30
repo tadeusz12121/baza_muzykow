@@ -41,13 +41,13 @@ const MongoClient = mongo.MongoClient;
 
 const url = process.env.MONGO_URL;
 const client = new MongoClient(url);
-const MAX_TEXT_WORDS = 500;
+const MAX_TEXT_CHARACTERS = 500;
 
-function exceedsWordLimit(value) {
+function exceedsTextLength(value) {
     if (value == null) return false;
     if (typeof value !== "string") return true;
 
-    return value.trim().split(/\s+/u).filter(Boolean).length > MAX_TEXT_WORDS;
+    return Array.from(value.replace(/\r\n?/g, "\n")).length > MAX_TEXT_CHARACTERS;
 }
 
 
@@ -216,8 +216,8 @@ app.post("/register", async (req, res) => {
         return res.status(401).send("Nie jestes zalogowany");
 
     }
-    if ([req.body.lookingFor, req.body.bio].some(exceedsWordLimit)) {
-        return res.status(400).send(`Pola tekstowe mogą mieć maksymalnie ${MAX_TEXT_WORDS} słów.`);
+    if ([req.body.lookingFor, req.body.bio].some(exceedsTextLength)) {
+        return res.status(400).send(`Pola tekstowe mogą mieć maksymalnie ${MAX_TEXT_CHARACTERS} znaków.`);
     }
     await client.connect();
     const db = client.db("baza_muzykow");
@@ -324,8 +324,8 @@ app.post("/edit-profile", upload.single("profilePicture"), async (req, res) => {
     if (!req.session.userId) {
         return res.status(401).send("Nie jesteś zalogowany");
     }
-    if ([req.body.lookingFor, req.body.bio].some(exceedsWordLimit)) {
-        return res.status(400).send(`Pola tekstowe mogą mieć maksymalnie ${MAX_TEXT_WORDS} słów.`);
+    if ([req.body.lookingFor, req.body.bio].some(exceedsTextLength)) {
+        return res.status(400).send(`Pola tekstowe mogą mieć maksymalnie ${MAX_TEXT_CHARACTERS} znaków.`);
     }
     await client.connect();
 
@@ -715,9 +715,9 @@ app.get("/group-messages", async (req, res) => {
 
 
 app.post("/contact", async (req,res) => {
-    if (exceedsWordLimit(req.body?.message)) {
+    if (exceedsTextLength(req.body?.message)) {
         return res.status(400).json({
-            message: `Wiadomość może mieć maksymalnie ${MAX_TEXT_WORDS} słów.`
+            message: `Wiadomość może mieć maksymalnie ${MAX_TEXT_CHARACTERS} znaków.`
         });
     }
 
@@ -782,9 +782,9 @@ io.on("connection", (socket) => {
 
     socket.on("private message", async (payload = {}) => {
         const { receiverId, message } = payload ?? {};
-        if (typeof message !== "string" || exceedsWordLimit(message)) {
+        if (typeof message !== "string" || exceedsTextLength(message)) {
             socket.emit("private message error", {
-                message: `Wiadomość może mieć maksymalnie ${MAX_TEXT_WORDS} słów.`
+                message: `Wiadomość może mieć maksymalnie ${MAX_TEXT_CHARACTERS} znaków.`
             });
             return;
         }
@@ -1080,8 +1080,8 @@ io.on("connection", (socket) => {
         };
         const { message, image } = payload ?? {};
 
-        if (typeof message !== "string" || exceedsWordLimit(message)) {
-            return fail(`Wiadomość może mieć maksymalnie ${MAX_TEXT_WORDS} słów.`);
+        if (typeof message !== "string" || exceedsTextLength(message)) {
+            return fail(`Wiadomość może mieć maksymalnie ${MAX_TEXT_CHARACTERS} znaków.`);
         }
         if (image != null && !isStoredChatImage(image)) {
             return fail("Nieprawidłowy obraz. Wyślij go ponownie.");

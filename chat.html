@@ -43,12 +43,13 @@
     <h1>Chat - JAMLY</h1>
     <div class="wysylanie">
     
-    <textarea id="message" type="text" placeholder="Napisz wiadomość"></textarea>
+    <textarea id="message" type="text" data-max-words="500" placeholder="Napisz wiadomość"></textarea>
     <button id="send">Wyślij</button>
     </div>
     <div id="messages"></div>
 
     <script src="/socket.io/socket.io.js"></script>
+    <script src="/word-limit.js"></script>
 
     <script>
 
@@ -114,7 +115,7 @@ loadChat();
         button.addEventListener("click", () => {
             const message = input.value;
 
-            if (message === "") {
+            if (!input.reportValidity() || message.trim() === "") {
                 return;
             }
             socket.emit("private message", {
@@ -126,6 +127,11 @@ loadChat();
 
             input.value = "";
 
+        });
+
+        socket.on("private message error", (data) => {
+            input.setCustomValidity(data.message);
+            input.reportValidity();
         });
 
         socket.on("private message", (data) => {

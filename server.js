@@ -42,12 +42,21 @@ const MongoClient = mongo.MongoClient;
 const url = process.env.MONGO_URL;
 const client = new MongoClient(url);
 const MAX_TEXT_CHARACTERS = 500;
+const MAX_PROFILE_CHARACTERS = 300;
+const MAX_NAME_CHARACTERS = 30;
+const MAX_SURNAME_CHARACTERS = 50;
 
-function exceedsTextLength(value) {
+function exceedsTextLength(value, maxCharacters = MAX_TEXT_CHARACTERS) {
     if (value == null) return false;
     if (typeof value !== "string") return true;
 
-    return Array.from(value.replace(/\r\n?/g, "\n")).length > MAX_TEXT_CHARACTERS;
+    return Array.from(value.replace(/\r\n?/g, "\n")).length > maxCharacters;
+}
+
+async function deleteRejectedUpload(file) {
+    if (file) {
+        await fs.promises.unlink(file.path);
+    }
 }
 
 
@@ -216,8 +225,10 @@ app.post("/register", async (req, res) => {
         return res.status(401).send("Nie jestes zalogowany");
 
     }
-    if ([req.body.lookingFor, req.body.bio].some(exceedsTextLength)) {
-        return res.status(400).send(`Pola tekstowe mogą mieć maksymalnie ${MAX_TEXT_CHARACTERS} znaków.`);
+    if ([req.body.lookingFor, req.body.bio].some(value =>
+        exceedsTextLength(value, MAX_PROFILE_CHARACTERS)
+    )) {
+        return res.status(400).send(`Opis i pole „Czego szukasz” mogą mieć maksymalnie ${MAX_PROFILE_CHARACTERS} znaków.`);
     }
     await client.connect();
     const db = client.db("baza_muzykow");
@@ -258,7 +269,21 @@ app.post("/register", async (req, res) => {
 
 
 app.post("/register-account", registerLimiter, upload.single("profilePicture"), async (req, res) => {
-    
+    if (
+        exceedsTextLength(req.body.name, MAX_NAME_CHARACTERS) ||
+        exceedsTextLength(req.body.surname, MAX_SURNAME_CHARACTERS)
+    ) {
+        try {
+            await deleteRejectedUpload(req.file);
+        } catch (error) {
+            console.error("Nie udało się usunąć zdjęcia z odrzuconej rejestracji:", error);
+            return res.status(500).send("Nie udało się przetworzyć rejestracji.");
+        }
+        return res.status(400).send(
+            `Imię może mieć maksymalnie ${MAX_NAME_CHARACTERS} znaków, a nazwisko ${MAX_SURNAME_CHARACTERS}.`
+        );
+    }
+
     await client.connect();
     const db = client.db("baza_muzykow");
     const users = db.collection("users");
@@ -324,8 +349,21 @@ app.post("/edit-profile", upload.single("profilePicture"), async (req, res) => {
     if (!req.session.userId) {
         return res.status(401).send("Nie jesteś zalogowany");
     }
-    if ([req.body.lookingFor, req.body.bio].some(exceedsTextLength)) {
-        return res.status(400).send(`Pola tekstowe mogą mieć maksymalnie ${MAX_TEXT_CHARACTERS} znaków.`);
+    if (
+        exceedsTextLength(req.body.name, MAX_NAME_CHARACTERS) ||
+        exceedsTextLength(req.body.surname, MAX_SURNAME_CHARACTERS) ||
+        exceedsTextLength(req.body.lookingFor, MAX_PROFILE_CHARACTERS) ||
+        exceedsTextLength(req.body.bio, MAX_PROFILE_CHARACTERS)
+    ) {
+        try {
+            await deleteRejectedUpload(req.file);
+        } catch (error) {
+            console.error("Nie udało się usunąć zdjęcia z odrzuconej edycji profilu:", error);
+            return res.status(500).send("Nie udało się przetworzyć zmian profilu.");
+        }
+        return res.status(400).send(
+            `Imię może mieć maksymalnie ${MAX_NAME_CHARACTERS} znaków, nazwisko ${MAX_SURNAME_CHARACTERS}, a opisy ${MAX_PROFILE_CHARACTERS}.`
+        );
     }
     await client.connect();
 

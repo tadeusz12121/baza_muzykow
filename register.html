@@ -41,9 +41,10 @@
     
     <form action="/register-account" method="POST" enctype="multipart/form-data">
     
-        <label for="name">Nazwa użytkownika:</label>
-        <input type="text" name="name" required placeholder="Imię">
-         <input type="text" name="surname" required placeholder="Nazwisko">
+        <label for="name">Imię:</label>
+        <input type="text" id="name" name="name" data-max-characters="30" required placeholder="Imię">
+        <label for="surname">Nazwisko:</label>
+        <input type="text" id="surname" name="surname" data-max-characters="50" required placeholder="Nazwisko">
         <label for="email">Email:</label>
         <input type="email" name="email" required placeholder="Email">
         <label for="password">Hasło: </label>
@@ -68,5 +69,6 @@
      <h3>pomagamy muzykom w szukaniu muzyków</h3>
 </div>
 
+<script src="/text-limit.js"></script>
 </body>
 </html>

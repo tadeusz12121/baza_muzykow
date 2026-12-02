@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bungee+Hairline&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="main.css">
+    <link rel="stylesheet" href="main.css?v=2">
     <link rel="icon" type="image/png" href="fav.png">
     <style>
 @import url('https://fonts.googleapis.com/css2?family=Bungee+Hairline&family=Crafty+Girls&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
@@ -36,37 +36,51 @@
     </nav>
  </header>
 
-   
-    <p class="poznaj">Znajdź swój skład</p>
-    
-    <p class="subtitl">Miejsce gdzie muzycy znajdują muzyków</p>
-   <div class="hero-buttons">
-    <button onclick="location.href='/musicians.html'" class="btn">Znajdź muzyków</button>
-    <button onclick="location.href='/register.html'" class="btn">Dołącz do JAMLY</button>
-</div>
-    <img class="titleimg" src="DSC02911.jpg" alt="">
-    <h4 class="how-title">Jak to działa?</h4>
-    
+   <main class="homepage">
+    <section class="hero-panel" aria-labelledby="hero-title">
+        <div class="hero-copy">
+            <p class="hero-eyebrow">Społeczność muzyków</p>
+            <h1 id="hero-title" class="poznaj">Znajdź swój skład</h1>
+            <p class="subtitl">Miejsce, gdzie muzycy znajdują muzyków i wspólnie tworzą coś nowego.</p>
+            <div class="hero-buttons">
+                <button onclick="location.href='/musicians.html'" class="btn btn-primary">Znajdź muzyków</button>
+                <button onclick="location.href='/register.html'" class="btn btn-secondary">Dołącz do JAMLY</button>
+            </div>
+        </div>
+        <div class="hero-media">
+            <img class="titleimg" src="DSC02911.jpg" alt="Muzycy grający razem">
+        </div>
+    </section>
+
+    <section class="steps-section" aria-labelledby="how-title">
+    <h4 id="how-title" class="how-title">Jak to działa?</h4>
+    <div class="tutorial-grid">
     <div class="tutorial">
 <a class="tut" href="register.html">
+    <span class="step-number" aria-hidden="true">01</span>
     <h4>1. Utwórz profil</h4>
-    <p class="playing">Pokaz innym, na czym grasz.</p>
+    <p class="playing">Pokaż innym, na czym grasz.</p>
     </a>
     </div>
     <div class="tutorial">
         <a class="tut" href="musicians.html">
+    <span class="step-number" aria-hidden="true">02</span>
     <h4>2. Znajdź muzyków</h4>
-    <p class="playing">Filtruj po instrumencie, poziomie, mieście i wielu innych.</p>
+    <p class="playing">Filtruj po instrumencie, poziomie i mieście.</p>
     </a>
     
     </div>
     
      <div class="tutorial">
 <a class="tut" href="musicians.html">
+    <span class="step-number" aria-hidden="true">03</span>
     <h4>3. Stwórz skład</h4>
     <p class="playing">Znajdź ludzi do wspólnego grania.</p>
     </a>
      </div>
+    </div>
+    </section>
+   </main>
     
    <!--  <h1>Poznaj JAMLY AI</h1>
      
